@@ -1,0 +1,1601 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>微型像素模擬小鎮 — Tiny Town</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --top-gap: 12px;
+  --bg: #111b16;
+  --panel: #182720;
+  --panel-border: #335444;
+  --text: #eefcf4;
+  --muted: #9cc2ae;
+  --accent: #16a34a;
+  --gold: #facc15;
+  --btn-bg: #20352b;
+}
+
+body.theme-lcd {
+  --bg: #8b9a65;
+  --panel: #9bac72;
+  --panel-border: #2a3a18;
+  --text: #16220c;
+  --muted: #2f3e1d;
+  --accent: #223012;
+  --gold: #16220c;
+  --btn-bg: #83945d;
+}
+
+[hidden] { display: none !important; }
+#update[hidden] { display: none; }
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; height: 100%;
+  background: var(--bg); color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans TC", sans-serif;
+  overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: manipulation;
+}
+
+body { display: flex; flex-direction: column; padding-top: calc(env(safe-area-inset-top, 0px) + var(--top-gap)); }
+
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 12px 6px; min-height: 44px; flex: 0 0 auto; }
+.brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.brand h1 { margin: 0; font-size: 1.05rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.badge { font-size: 0.72rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--panel); border: 1px solid var(--panel-border); color: var(--gold); white-space: nowrap; }
+.top-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+
+.icon-btn, #lang { height: 32px; border-radius: 8px; border: 1px solid var(--panel-border); background: var(--btn-bg); color: var(--text); font-size: 0.88rem; cursor: pointer; }
+.icon-btn { width: 32px; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+#lang { padding: 0 6px; max-width: 112px; }
+
+.stage-shell { flex: 1 1 auto; min-height: 0; display: flex; justify-content: center; align-items: stretch; padding: 0 12px 10px; }
+
+.play-col {
+  width: 100%; max-width: 840px; min-height: 0;
+  display: flex; flex-direction: column; gap: 8px;
+  background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; padding: 10px; position: relative;
+}
+
+.play-col:fullscreen { max-width: none; width: 100vw; height: 100vh; border-radius: 0; border: none; padding: 14px 20px; background: var(--bg); }
+.fs-exit-btn { position: absolute; top: 10px; right: 12px; z-index: 30; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--panel-border); background: rgba(17, 27, 22, 0.9); color: #fff; font-size: 0.8rem; cursor: pointer; }
+
+.hud-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; flex: 0 0 auto; }
+.hud-item { min-width: 0; background: rgba(0, 0, 0, 0.22); border: 1px solid var(--panel-border); border-radius: 8px; padding: 4px 6px; display: flex; justify-content: space-between; align-items: baseline; gap: 4px; font-size: 0.78rem; overflow: hidden; }
+.hud-item span { color: var(--muted); white-space: nowrap; }
+.hud-item strong { font-size: 0.88rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.canvas-wrap { position: relative; flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; background: #0c1410; border-radius: 10px; border: 1px solid var(--panel-border); overflow: hidden; }
+body.theme-lcd .canvas-wrap { background: #8b9a65; }
+#gameCanvas { width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: contain; display: block; cursor: pointer; }
+
+.overlay { position: absolute; inset: 0; background: rgba(12, 20, 16, 0.84); display: flex; align-items: center; justify-content: center; padding: 12px; z-index: 10; }
+body.theme-lcd .overlay { background: rgba(139, 154, 101, 0.92); }
+.overlay-card { width: 100%; max-width: 400px; background: var(--panel); border: 2px solid var(--panel-border); border-radius: 12px; padding: 16px; text-align: center; }
+.overlay-card h2 { margin: 0 0 8px; font-size: 1.2rem; }
+.overlay-card p { margin: 0 0 12px; font-size: 0.88rem; color: var(--muted); }
+.overlay-btns { display: flex; justify-content: center; gap: 8px; }
+
+.primary-btn, .secondary-btn, .mini-btn, .tool-btn { border-radius: 8px; border: 1px solid var(--panel-border); font-weight: 700; cursor: pointer; }
+.primary-btn { background: var(--accent); color: #fff; padding: 8px 18px; font-size: 0.92rem; }
+body.theme-lcd .primary-btn { color: #dce8b8; }
+.secondary-btn { background: var(--btn-bg); color: var(--text); padding: 8px 14px; font-size: 0.85rem; text-decoration: none; display: inline-flex; align-items: center; }
+
+.tool-bar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; flex: 0 0 auto; }
+.tool-btn {
+  min-width: 0; padding: 6px 4px; background: var(--btn-bg); color: var(--text);
+  font-size: 0.78rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; overflow: hidden;
+}
+.tool-btn small { font-size: 0.68rem; color: var(--muted); }
+.tool-btn.active { background: var(--accent); color: #fff; border-color: var(--gold); }
+.tool-btn.active small { color: #fff; opacity: 0.9; }
+body.theme-lcd .tool-btn.active { color: #dce8b8; }
+body.theme-lcd .tool-btn.active small { color: #dce8b8; }
+
+.action-bar { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.mini-btn { background: var(--btn-bg); color: var(--text); padding: 5px 10px; font-size: 0.78rem; }
+.accent-mini { background: var(--accent); color: #fff; border-color: var(--gold); }
+body.theme-lcd .accent-mini { color: #dce8b8; }
+.key-hint { margin-left: auto; font-size: 0.74rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.modal { border: 1px solid var(--panel-border); border-radius: 14px; background: var(--panel); color: var(--text); max-width: 520px; width: calc(100% - 24px); padding: 0; }
+.modal::backdrop { background: rgba(0, 0, 0, 0.65); }
+.modal-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--panel-border); }
+.modal-head h2 { margin: 0; font-size: 1.05rem; }
+.modal-body { padding: 14px; max-height: 72vh; overflow-y: auto; font-size: 0.88rem; line-height: 1.55; }
+.history-card { background: rgba(250, 204, 21, 0.12); border: 1px solid var(--gold); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+.history-card p { margin: 4px 0 0; }
+.install-block { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--panel-border); display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.legal-row { margin-top: 10px; font-size: 0.78rem; }
+.legal-row a { color: var(--gold); }
+.toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: rgba(17, 27, 22, 0.94); color: #fff; border: 1px solid var(--gold); border-radius: 999px; padding: 8px 16px; font-size: 0.85rem; z-index: 999; }
+
+@media (max-width: 520px) {
+  .badge, #fullscreenBtn, .key-hint { display: none; }
+  .topbar { padding: 2px 8px 4px; }
+  .icon-btn { width: 30px; height: 30px; font-size: 0.82rem; }
+  #lang { max-width: 86px; height: 30px; font-size: 0.78rem; }
+  .stage-shell { padding: 0 8px 8px; }
+  .play-col { padding: 8px; gap: 6px; }
+  .hud-item { flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 3px 2px; font-size: 0.64rem; }
+  .hud-item strong { font-size: 0.74rem; }
+  .tool-bar { grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .tool-btn { padding: 5px 2px; font-size: 0.74rem; }
+}
+
+@media (max-height: 460px) and (orientation: landscape) {
+  body { padding-top: env(safe-area-inset-top, 0px); }
+  .topbar { min-height: 32px; padding: 2px 10px; }
+  .brand h1 { font-size: 0.9rem; }
+  .icon-btn { width: 26px; height: 26px; font-size: 0.78rem; }
+  #lang { height: 26px; font-size: 0.76rem; }
+  .stage-shell { padding: 0 8px 4px; }
+  .play-col { padding: 6px; gap: 4px; }
+  .hud-item { padding: 2px 4px; font-size: 0.68rem; }
+  .tool-btn { padding: 3px 2px; font-size: 0.72rem; flex-direction: row; gap: 3px; }
+  .tool-btn small { display: none; }
+  .action-bar { display: none; }
+}
+
+/* Mobile 44x44 Touch Target Compliance (smoke.mjs TINY CONTROL fix) */
+@media (max-width: 900px), (max-height: 460px), (pointer: coarse) {
+  button:not([hidden]):not(.fs-exit-btn) {
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+  .topbar {
+    min-height: 48px;
+  }
+  .top-actions {
+    gap: 4px;
+  }
+  .side-panel, .side-col {
+    overflow-y: auto;
+  }
+}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1 data-text="title">微型像素模擬小鎮</h1>
+      <span class="badge" data-text="eraBadge">1989 模擬小鎮</span>
+    </div>
+    <div class="top-actions">
+      <button id="themeBtn" class="icon-btn" type="button" title="主題風格" aria-label="Theme">🎨</button>
+      <button id="muteBtn" class="icon-btn" type="button" title="音效開關 (M)" aria-label="Mute">🔊</button>
+      <button id="fullscreenBtn" class="icon-btn" type="button" title="全螢幕 (F)" aria-label="Fullscreen">⛶</button>
+      <button id="shareBtn" class="icon-btn" type="button" data-role="share" title="分享城鎮" aria-label="Share">↗</button>
+      <select id="lang" aria-label="Language"></select>
+      <button id="helpBtn" class="icon-btn" type="button" title="說明" aria-label="Help">?</button>
+    </div>
+  </header>
+
+  <main class="stage-shell">
+    <section id="playCol" class="play-col">
+      <button id="fsExitBtn" class="fs-exit-btn" type="button" hidden>✕ <span data-text="exitFs">離開全螢幕</span></button>
+
+      <div class="hud-bar">
+        <div class="hud-item"><span data-text="popLabel">人口</span><strong id="hudPop">18 / 300</strong></div>
+        <div class="hud-item"><span data-text="fundsLabel">資金</span><strong id="hudFunds">$360</strong></div>
+        <div class="hud-item"><span data-text="powerLabel">電力</span><strong id="hudPower">1/12</strong></div>
+        <div class="hud-item"><span data-text="happyLabel">幸福</span><strong id="hudHappy">75%</strong></div>
+        <div class="hud-item"><span data-text="monthLabel">月份</span><strong id="hudMonth">M1</strong></div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="gameCanvas" width="600" height="450" aria-label="Tiny Town Map"></canvas>
+
+        <div id="resultOverlay" class="overlay" hidden>
+          <div class="overlay-card">
+            <h2 id="resTitle" data-text="goalTitle">繁榮小鎮達成！</h2>
+            <p id="resSub"></p>
+            <div class="overlay-btns">
+              <button id="continueBtn" class="primary-btn" type="button" data-text="continueBtn">繼續建設</button>
+              <button id="shareResBtn" class="secondary-btn" type="button" data-role="share" data-text="shareBtn">分享城鎮</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tool-bar" id="toolBar" role="group" aria-label="Build Tools">
+        <button type="button" class="tool-btn active" data-tool="house">🏠 <span data-text="toolHouse">住宅</span><small>$30</small></button>
+        <button type="button" class="tool-btn" data-tool="shop">🏪 <span data-text="toolShop">商業</span><small>$45</small></button>
+        <button type="button" class="tool-btn" data-tool="road">🛣️ <span data-text="toolRoad">道路</span><small>$10</small></button>
+        <button type="button" class="tool-btn" data-tool="park">🌳 <span data-text="toolPark">公園</span><small>$25</small></button>
+        <button type="button" class="tool-btn" data-tool="power">⚡ <span data-text="toolPower">電廠</span><small>$80</small></button>
+        <button type="button" class="tool-btn" data-tool="bulldoze">🚜 <span data-text="toolBulldoze">拆除</span><small>$5</small></button>
+      </div>
+
+      <div class="action-bar">
+        <button id="nextMonthBtn" class="mini-btn accent-mini" type="button" data-text="nextMonthBtn">⏩ 下個月收稅</button>
+        <button id="pauseBtn" class="mini-btn" type="button" data-text="pauseBtn">暫停</button>
+        <button id="restartBtn" class="mini-btn" type="button" data-text="restartBtn">重開小鎮</button>
+        <span class="key-hint" data-text="keyHint">1–6 切換工具 · 空白鍵收稅 · F 全螢幕</span>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="helpDialog" class="modal" aria-labelledby="guide">
+    <div class="modal-head">
+      <h2 id="guide" data-text="helpTitle">玩法與電玩史</h2>
+      <button id="closeHelp" class="icon-btn" type="button" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="history-card">
+        <strong data-text="historyTitle">📜 一句話玩法歷史小卡</strong>
+        <p data-text="ruleHistory"></p>
+      </div>
+      <p data-text="helpRules"></p>
+    <p data-text="fixedVersion"></p>
+      <footer class="legal-row">
+        <p data-text="author"></p>
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">更多工具 ↗</a> ·
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=mini-town&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">回報問題</a> ·
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026–2027 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </footer>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite"></div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "share": "Share",
+    "shareCopied": "Link copied.",
+    "shareFailed": "Unable to share or copy the link.",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗",
+    "moreApps": "查看 TaiOne 的其他應用程式 ↗",
+    "moreAppsAria": "查看 TaiOne 的其他應用程式（另開分頁）",
+    "share": "分享",
+    "shareCopied": "已複製連結。",
+    "shareFailed": "無法分享或複製連結。",
+    "clear": "清除",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿",
+    "moreApps": "查看 TaiOne 的其他应用 ↗",
+    "moreAppsAria": "查看 TaiOne 的其他应用（在新标签页打开）",
+    "share": "分享",
+    "shareCopied": "已复制链接。",
+    "shareFailed": "无法分享或复制链接。",
+    "clear": "清除",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。"
+  },
+  "ja": {
+    "name": "日本語",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト",
+    "moreApps": "TaiOne の他のアプリを見る ↗",
+    "moreAppsAria": "TaiOne の他のアプリを見る（新しいタブで開きます）",
+    "share": "共有",
+    "shareCopied": "リンクをコピーしました。",
+    "shareFailed": "リンクを共有またはコピーできませんでした。",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+  },
+  "ko": {
+    "name": "한국어",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청",
+    "moreApps": "TaiOne의 다른 앱 보기 ↗",
+    "moreAppsAria": "TaiOne의 다른 앱 보기 (새 탭에서 열림)",
+    "share": "공유",
+    "shareCopied": "링크를 복사했습니다.",
+    "shareFailed": "링크를 공유하거나 복사할 수 없습니다.",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+  },
+  "es": {
+    "name": "Español",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "feedback": "Reportar problema / sugerencia / idea",
+    "moreApps": "Más apps de TaiOne ↗",
+    "moreAppsAria": "Más apps de TaiOne (se abre en una nueva pestaña)",
+    "share": "Compartir",
+    "shareCopied": "Enlace copiado.",
+    "shareFailed": "No se pudo compartir ni copiar el enlace.",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+  },
+  "pt": {
+    "name": "Português",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "feedback": "Relatar problema / sugestão / ideia",
+    "moreApps": "Mais apps de TaiOne ↗",
+    "moreAppsAria": "Mais apps de TaiOne (abre em uma nova aba)",
+    "share": "Compartilhar",
+    "shareCopied": "Link copiado.",
+    "shareFailed": "Não foi possível compartilhar ou copiar o link.",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+  },
+  "fr": {
+    "name": "Français",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "moreApps": "Plus d’apps de TaiOne ↗",
+    "moreAppsAria": "Plus d’apps de TaiOne (s’ouvre dans un nouvel onglet)",
+    "share": "Partager",
+    "shareCopied": "Lien copié.",
+    "shareFailed": "Impossible de partager ou de copier le lien.",
+    "clear": "Effacer",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+  },
+  "de": {
+    "name": "Deutsch",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "moreApps": "Weitere Apps von TaiOne ↗",
+    "moreAppsAria": "Weitere Apps von TaiOne (öffnet in einem neuen Tab)",
+    "share": "Teilen",
+    "shareCopied": "Link kopiert.",
+    "shareFailed": "Link konnte nicht geteilt oder kopiert werden.",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+  },
+  "it": {
+    "name": "Italiano",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea",
+    "moreApps": "Altre app di TaiOne ↗",
+    "moreAppsAria": "Altre app di TaiOne (si apre in una nuova scheda)",
+    "share": "Condividi",
+    "shareCopied": "Link copiato.",
+    "shareFailed": "Impossibile condividere o copiare il link.",
+    "clear": "Azzera",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+  },
+  "ru": {
+    "name": "Русский",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "feedback": "Сообщить о проблеме / идея / пожелание",
+    "moreApps": "Другие приложения TaiOne ↗",
+    "moreAppsAria": "Другие приложения TaiOne (откроется в новой вкладке)",
+    "share": "Поделиться",
+    "shareCopied": "Ссылка скопирована.",
+    "shareFailed": "Не удалось поделиться или скопировать ссылку.",
+    "clear": "Сброс",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+  },
+  "tr": {
+    "name": "Türkçe",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
+    "moreApps": "TaiOne’un diğer uygulamaları ↗",
+    "moreAppsAria": "TaiOne’un diğer uygulamaları (yeni sekmede açılır)",
+    "share": "Paylaş",
+    "shareCopied": "Bağlantı kopyalandı.",
+    "shareFailed": "Bağlantı paylaşılamadı veya kopyalanamadı.",
+    "clear": "Sıfırla",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+  },
+  "ar": {
+    "name": "العربية",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "moreApps": "المزيد من تطبيقات TaiOne ↗",
+    "moreAppsAria": "المزيد من تطبيقات TaiOne (يُفتح في علامة تبويب جديدة)",
+    "share": "مشاركة",
+    "shareCopied": "تم نسخ الرابط.",
+    "shareFailed": "تعذّرت مشاركة الرابط أو نسخه.",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
+    "moreApps": "TaiOne के अन्य ऐप ↗",
+    "moreAppsAria": "TaiOne के अन्य ऐप (नए टैब में खुलेगा)",
+    "share": "शेयर करें",
+    "shareCopied": "लिंक कॉपी किया गया।",
+    "shareFailed": "लिंक शेयर या कॉपी नहीं किया जा सका।",
+    "clear": "रीसेट",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
+    "moreApps": "TaiOne-এর অন্যান্য অ্যাপ ↗",
+    "moreAppsAria": "TaiOne-এর অন্যান্য অ্যাপ (নতুন ট্যাবে খুলবে)",
+    "share": "শেয়ার করুন",
+    "shareCopied": "লিঙ্ক কপি হয়েছে।",
+    "shareFailed": "লিঙ্ক শেয়ার বা কপি করা যায়নি।",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "feedback": "Laporkan masalah / saran / ide aplikasi",
+    "moreApps": "Aplikasi TaiOne lainnya ↗",
+    "moreAppsAria": "Aplikasi TaiOne lainnya (terbuka di tab baru)",
+    "share": "Bagikan",
+    "shareCopied": "Tautan disalin.",
+    "shareFailed": "Tidak dapat membagikan atau menyalin tautan.",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
+    "moreApps": "Ứng dụng khác của TaiOne ↗",
+    "moreAppsAria": "Ứng dụng khác của TaiOne (mở trong thẻ mới)",
+    "share": "Chia sẻ",
+    "shareCopied": "Đã sao chép liên kết.",
+    "shareFailed": "Không thể chia sẻ hoặc sao chép liên kết.",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+  },
+  "th": {
+    "name": "ไทย",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
+    "moreApps": "แอปอื่น ๆ ของ TaiOne ↗",
+    "moreAppsAria": "แอปอื่น ๆ ของ TaiOne (เปิดในแท็บใหม่)",
+    "share": "แชร์",
+    "shareCopied": "คัดลอกลิงก์แล้ว",
+    "shareFailed": "ไม่สามารถแชร์หรือคัดลอกลิงก์ได้",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+
+;(function () {
+  const gameMessages = {
+    en: {
+      title: 'Tiny Town', eraBadge: '1989 City Sim', popLabel: 'Pop', fundsLabel: 'Funds', powerLabel: 'Power', happyLabel: 'Happy', monthLabel: 'Month',
+      toolHouse: 'House', toolShop: 'Shop', toolRoad: 'Road', toolPark: 'Park', toolPower: 'Power', toolBulldoze: 'Clear',
+      nextMonthBtn: '⏩ Next Month', pauseBtn: 'Pause', resumeBtn: 'Resume', restartBtn: 'New Town',
+      goalTitle: 'Bustling Town Achieved!', goalSummary: 'Reached {pop} citizens in Month {month}! Keep building in sandbox mode!',
+      continueBtn: 'Keep Building', shareBtn: 'Share Town', exitFs: 'Exit Fullscreen',
+      keyHint: '1–6 Tools · Space Next Month · F Fullscreen', noFundsToast: 'Not enough funds! Wait or tap Next Month for taxes.',
+      helpTitle: 'How to Play & History', historyTitle: '📜 Gaming History Card',
+      ruleHistory: 'In 1989, grid-based city-building simulations introduced open-ended sandbox play—balancing power, roads, parks, and taxes without a single enemy to shoot.',
+      helpRules: 'Pick a tool (1–6) and tap grass tiles to build. Connect Houses and Shops to Roads, keep Power supply above demand, place Parks next to Houses to upgrade them, and grow to 300 citizens!',
+      shareText: 'My Tiny Town reached {pop} citizens in Month {month} ({happy}% Happy)!', copiedToast: 'Town stats copied!',
+    },
+    'zh-TW': {
+      title: '微型像素模擬小鎮', eraBadge: '1989 模擬小鎮', popLabel: '人口', fundsLabel: '資金', powerLabel: '電力', happyLabel: '幸福', monthLabel: '月份',
+      toolHouse: '住宅', toolShop: '商業', toolRoad: '道路', toolPark: '公園', toolPower: '電廠', toolBulldoze: '拆除',
+      nextMonthBtn: '⏩ 下個月收稅', pauseBtn: '暫停', resumeBtn: '繼續', restartBtn: '重開小鎮',
+      goalTitle: '繁榮小鎮達成！', goalSummary: '第 {month} 個月突破 {pop} 人口！可隨時繼續沙盒擴建！',
+      continueBtn: '繼續建設', shareBtn: '分享城鎮', exitFs: '離開全螢幕',
+      keyHint: '1–6 切換工具 · 空白鍵收稅 · F 全螢幕', noFundsToast: '資金不足！等待或點擊「下個月收稅」吧。',
+      helpTitle: '玩法與電玩史', historyTitle: '📜 一句話玩法歷史小卡',
+      ruleHistory: '1989 年誕生的網格城市模擬遊戲開創了「無敵人沙盒」先河：只要平衡電力、道路、公園與稅收，就能看著像素小鎮一步步欣欣向榮。',
+      helpRules: '選擇工具（1–6）點擊草地建設。讓住宅與商業緊鄰道路、維持電力供給大於需求、在住宅旁種公園可升級加倍人口，朝 300 人繁榮小鎮邁進！',
+      shareText: '我的《微型像素模擬小鎮》在第 {month} 個月達到 {pop} 人口（幸福度 {happy}%）！', copiedToast: '城鎮戰績已複製！',
+    },
+    'zh-CN': {
+      title: '微型像素模拟小镇', eraBadge: '1989 模拟小镇', popLabel: '人口', fundsLabel: '资金', powerLabel: '电力', happyLabel: '幸福', monthLabel: '月份',
+      toolHouse: '住宅', toolShop: '商业', toolRoad: '道路', toolPark: '公园', toolPower: '电厂', toolBulldoze: '拆除',
+      nextMonthBtn: '⏩ 下个月收税', pauseBtn: '暂停', resumeBtn: '继续', restartBtn: '重开小镇',
+      goalTitle: '繁荣小镇达成！', goalSummary: '第 {month} 个月突破 {pop} 人口！可随时继续沙盒扩建！',
+      continueBtn: '继续建设', shareBtn: '分享城镇', exitFs: '退出全屏',
+      keyHint: '1–6 切换工具 · 空格键收税 · F 全屏', noFundsToast: '资金不足！等待或点击“下个月收税”吧。',
+      helpTitle: '玩法与电玩史', historyTitle: '📜 一句话玩法历史小卡',
+      ruleHistory: '1989 年诞生的网格城市模拟游戏开创了“无敌人沙盒”先河：只要平衡电力、道路、公园与税收，就能看着像素小镇一步步欣欣向荣。',
+      helpRules: '选择工具（1–6）点击草地建设。让住宅与商业紧邻道路、维持电力供给大于需求、在住宅旁种公园可升级加倍人口，朝 300 人繁荣小镇迈进！',
+      shareText: '我的《微型像素模拟小镇》在第 {month} 个月达到 {pop} 人口（幸福度 {happy}%）！', copiedToast: '城镇战绩已复制！',
+    },
+    ja: { title: 'ミニ画素タウン', eraBadge: '1989 街づくり', popLabel: '人口', fundsLabel: '資金', powerLabel: '電力', happyLabel: '幸福', monthLabel: '月', toolHouse: '住宅', toolShop: '商業', toolRoad: '道路', toolPark: '公園', toolPower: '発電所', toolBulldoze: '撤去', nextMonthBtn: '⏩ 翌月徴税', pauseBtn: '一時停止', resumeBtn: '再開', restartBtn: '新規タウン', goalTitle: '人口300人達成！', goalSummary: '{month}ヶ月目で人口 {pop} 人に到達！自由に拡張を続けられます！', continueBtn: '建設を続ける', shareBtn: '共有', exitFs: '全画面終了', keyHint: '1–6 ツール ・ Space 翌月 ・ F 全画面', noFundsToast: '資金が足りません！翌月の税収を待とう。', helpTitle: '遊び方とゲーム史', historyTitle: '📜 ゲーム史ミニカード', ruleHistory: '1989年、マス目型の都市シミュレーションは敵のいない箱庭遊びを確立し、電力・道路・公園と税収の調和で街を育てる楽しさを広げました。', helpRules: '道路沿いに住宅・商業を建て、電力と公園をバランス良く配置して人口300人を目指そう！', shareText: '『ミニ画素タウン』{month}ヶ月目で人口{pop}人（幸福度{happy}%）！', copiedToast: 'コピーしました！' },
+    ko: { title: '미니 픽셀 타운', eraBadge: '1989 도시경영', popLabel: '인구', fundsLabel: '자금', powerLabel: '전력', happyLabel: '행복', monthLabel: '월', toolHouse: '주택', toolShop: '상점', toolRoad: '도로', toolPark: '공원', toolPower: '발전소', toolBulldoze: '철거', nextMonthBtn: '⏩ 다음 달', pauseBtn: '일시정지', resumeBtn: '계속', restartBtn: '새 마을', goalTitle: '번영하는 마을 달성!', goalSummary: '{month}개월 만에 인구 {pop}명 돌파! 자유롭게 계속 건설하세요!', continueBtn: '계속 건설', shareBtn: '공유', exitFs: '전체화면 종료', keyHint: '1–6 도구 · Space 다음 달 · F 전체화면', noFundsToast: '자금이 부족합니다! 다음 달 세금을 기다리세요.', helpTitle: '게임 방법 및 역사', historyTitle: '📜 게임사 한 줄 카드', ruleHistory: '1989년 격자형 도시 시뮬레이션은 적 없이 전력·도로·공원·세금의 균형으로 마을을 키우는 샌드박스 장르를 개척했습니다.', helpRules: '도로 옆에 주택과 상점을 짓고 발전소와 공원을 배치해 인구 300명을 달성하세요!', shareText: '미니 픽셀 타운 {month}개월 차 인구 {pop}명(행복도 {happy}%)!', copiedToast: '복사되었습니다!' },
+    es: { title: 'Pueblo Pixel', eraBadge: '1989 Simulador', popLabel: 'Pob', fundsLabel: 'Fondos', powerLabel: 'Energía', happyLabel: 'Feliz', monthLabel: 'Mes', toolHouse: 'Casa', toolShop: 'Tienda', toolRoad: 'Calle', toolPark: 'Parque', toolPower: 'Planta', toolBulldoze: 'Borrar', nextMonthBtn: '⏩ Siguiente mes', pauseBtn: 'Pausa', resumeBtn: 'Seguir', restartBtn: 'Nuevo pueblo', goalTitle: '¡Pueblo próspero!', goalSummary: '¡{pop} habitantes en el mes {month}! ¡Sigue construyendo libremente!', continueBtn: 'Seguir', shareBtn: 'Compartir', exitFs: 'Salir pantalla completa', keyHint: '1–6 Herramientas · Espacio Mes · F Pantalla completa', noFundsToast: '¡Fondos insuficientes!', helpTitle: 'Cómo jugar e historia', historyTitle: '📜 Historia del juego', ruleHistory: 'En 1989 los simuladores urbanos por cuadrícula inauguraron el juego abierto, equilibrando energía, calles, parques e impuestos.', helpRules: 'Conecta casas y tiendas a calles, mantén la energía y llega a 300 habitantes.', shareText: '¡Mi Pueblo Pixel alcanzó {pop} habitantes en el mes {month} ({happy}% feliz)!', copiedToast: '¡Copiado!' },
+    pt: { title: 'Vila Pixel', eraBadge: '1989 Simulação', popLabel: 'Pop', fundsLabel: 'Fundos', powerLabel: 'Energia', happyLabel: 'Feliz', monthLabel: 'Mês', toolHouse: 'Casa', toolShop: 'Loja', toolRoad: 'Rua', toolPark: 'Parque', toolPower: 'Usina', toolBulldoze: 'Demolir', nextMonthBtn: '⏩ Próximo mês', pauseBtn: 'Pausa', resumeBtn: 'Continuar', restartBtn: 'Nova vila', goalTitle: 'Vila próspera!', goalSummary: '{pop} moradores no mês {month}! Continue expandindo sua vila!', continueBtn: 'Continuar', shareBtn: 'Compartilhar', exitFs: 'Sair tela cheia', keyHint: '1–6 Ferramentas · Espaço Mês · F Tela cheia', noFundsToast: 'Fundos insuficientes!', helpTitle: 'Como jogar e história', historyTitle: '📜 Cartão de história', ruleHistory: 'Em 1989 simuladores urbanos em grade criaram o estilo sandbox sem inimigos, equilibrando energia, ruas, parques e impostos.', helpRules: 'Conecte casas e lojas às ruas, mantenha energia positiva e chegue a 300 moradores.', shareText: 'Minha Vila Pixel chegou a {pop} moradores no mês {month} ({happy}% feliz)!', copiedToast: 'Copiado!' },
+    fr: { title: 'Mini Ville Pixel', eraBadge: '1989 Gestion', popLabel: 'Pop', fundsLabel: 'Fonds', powerLabel: 'Énergie', happyLabel: 'Joie', monthLabel: 'Mois', toolHouse: 'Maison', toolShop: 'Boutique', toolRoad: 'Route', toolPark: 'Parc', toolPower: 'Centrale', toolBulldoze: 'Raser', nextMonthBtn: '⏩ Mois suivant', pauseBtn: 'Pause', resumeBtn: 'Reprendre', restartBtn: 'Nouvelle ville', goalTitle: 'Ville florissante !', goalSummary: '{pop} habitants au mois {month} ! Continuez à bâtir librement !', continueBtn: 'Continuer', shareBtn: 'Partager', exitFs: 'Quitter plein écran', keyHint: '1–6 Outils · Espace Mois · F Plein écran', noFundsToast: 'Fonds insuffisants !', helpTitle: 'Règles et histoire', historyTitle: '📜 Carte histoire du jeu', ruleHistory: 'En 1989, les simulations urbaines sur grille ont inventé le bac à sable pacifique mêlant routes, électricité, parcs et impôts.', helpRules: 'Reliez maisons et boutiques aux routes, gérez l’énergie et atteignez 300 habitants.', shareText: 'Ma Mini Ville Pixel compte {pop} habitants au mois {month} ({happy}% joie) !', copiedToast: 'Copié !' },
+    de: { title: 'Mini-Pixelstadt', eraBadge: '1989 Stadtsim', popLabel: 'Einw.', fundsLabel: 'Geld', powerLabel: 'Strom', happyLabel: 'Glück', monthLabel: 'Monat', toolHouse: 'Haus', toolShop: 'Laden', toolRoad: 'Straße', toolPark: 'Park', toolPower: 'Kraftw.', toolBulldoze: 'Abriss', nextMonthBtn: '⏩ Nächster Monat', pauseBtn: 'Pause', resumeBtn: 'Weiter', restartBtn: 'Neue Stadt', goalTitle: 'Blühende Stadt!', goalSummary: '{pop} Einwohner in Monat {month}! Baue frei weiter!', continueBtn: 'Weiterbauen', shareBtn: 'Teilen', exitFs: 'Vollbild beenden', keyHint: '1–6 Werkzeuge · Leertaste Monat · F Vollbild', noFundsToast: 'Nicht genug Geld!', helpTitle: 'Anleitung & Geschichte', historyTitle: '📜 Spielehistorie', ruleHistory: '1989 prägten Raster-Städtebausimulationen offenes Sandbox-Gameplay mit Strom, Straßen, Parks und Steuern statt Gegnern.', helpRules: 'Verbinde Häuser und Läden mit Straßen, halte Strom bereit und erreiche 300 Einwohner.', shareText: 'Meine Mini-Pixelstadt hat {pop} Einwohner in Monat {month} ({happy}% Glück)!', copiedToast: 'Kopiert!' },
+    it: { title: 'Piccola Città Pixel', eraBadge: '1989 Città', popLabel: 'Pop', fundsLabel: 'Fondi', powerLabel: 'Energia', happyLabel: 'Felice', monthLabel: 'Mese', toolHouse: 'Casa', toolShop: 'Negozio', toolRoad: 'Strada', toolPark: 'Parco', toolPower: 'Centrale', toolBulldoze: 'Demolisci', nextMonthBtn: '⏩ Mese dopo', pauseBtn: 'Pausa', resumeBtn: 'Riprendi', restartBtn: 'Nuova città', goalTitle: 'Città fiorente!', goalSummary: '{pop} abitanti al mese {month}! Continua a costruire liberamente!', continueBtn: 'Continua', shareBtn: 'Condividi', exitFs: 'Esci schermo intero', keyHint: '1–6 Strumenti · Spazio Mese · F Schermo intero', noFundsToast: 'Fondi insufficienti!', helpTitle: 'Regole e storia', historyTitle: '📜 Storia del gioco', ruleHistory: 'Nel 1989 i simulatori urbani a griglia introdussero il sandbox pacifico tra strade, energia, parchi e tasse.', helpRules: 'Collega case e negozi alle strade, mantieni energia e raggiungi 300 abitanti.', shareText: 'La mia Piccola Città Pixel ha {pop} abitanti al mese {month} ({happy}% felice)!', copiedToast: 'Copiado!' },
+    ru: { title: 'Мини-городок', eraBadge: '1989 Градострой', popLabel: 'Жители', fundsLabel: 'Бюджет', powerLabel: 'Энергия', happyLabel: 'Счастье', monthLabel: 'Месяц', toolHouse: 'Дом', toolShop: 'Магазин', toolRoad: 'Дорога', toolPark: 'Парк', toolPower: 'Станция', toolBulldoze: 'Снос', nextMonthBtn: '⏩ След. месяц', pauseBtn: 'Пауза', resumeBtn: 'Продолжить', restartBtn: 'Новый город', goalTitle: 'Город процветает!', goalSummary: '{pop} жителей на {month}-й месяц! Продолжайте стройку!', continueBtn: 'Строить дальше', shareBtn: 'Поделиться', exitFs: 'Выйти из полного экрана', keyHint: '1–6 Инструменты · Пробел Месяц · F Полный экран', noFundsToast: 'Недостаточно средств!', helpTitle: 'Правила и история', historyTitle: '📜 История жанра', ruleHistory: 'В 1989 году градостроительные симуляторы на сетке открыли жанр мирной песочницы с дорогами, энергией, парками и налогами.', helpRules: 'Соединяйте дома и магазины с дорогами, следите за энергией и наберите 300 жителей.', shareText: 'Мой Мини-городок достиг {pop} жителей за {month} мес. ({happy}% счастья)!', copiedToast: 'Скопировано!' },
+    tr: { title: 'Mini Piksel Kasaba', eraBadge: '1989 Şehir Sim', popLabel: 'Nüfus', fundsLabel: 'Bütçe', powerLabel: 'Enerji', happyLabel: 'Mutlu', monthLabel: 'Ay', toolHouse: 'Ev', toolShop: 'Dükkan', toolRoad: 'Yol', toolPark: 'Park', toolPower: 'Santral', toolBulldoze: 'Yık', nextMonthBtn: '⏩ Sonraki Ay', pauseBtn: 'Duraklat', resumeBtn: 'Devam', restartBtn: 'Yeni Kasaba', goalTitle: 'Gelişen Kasaba!', goalSummary: '{month}. ayda {pop} nüfusa ulaştın! İnşaya devam et!', continueBtn: 'Devam Et', shareBtn: 'Paylaş', exitFs: 'Tam ekrandan çık', keyHint: '1–6 Araçlar · Boşluk Ay · F Tam ekran', noFundsToast: 'Yetersiz bütçe!', helpTitle: 'Nasıl Oynanır & Tarihçe', historyTitle: '📜 Oyun Tarihi Kartı', ruleHistory: '1989’da ızgara tabanlı şehir simülasyonları düşmansız, enerji-yol-park dengesine dayalı açık uçlu oyun anlayışını başlattı.', helpRules: 'Ev ve dükkanları yollara bağla, enerjiyi koru ve 300 nüfusa ulaş.', shareText: 'Mini Piksel Kasabam {month}. ayda {pop} nüfusa ulaştı (%{happy} mutlu)!', copiedToast: 'Kopyalandı!' },
+    ar: { title: 'البلدة المصغرة', eraBadge: '1989 محاكاة', popLabel: 'السكان', fundsLabel: 'الميزانية', powerLabel: 'الطاقة', happyLabel: 'السعادة', monthLabel: 'شهر', toolHouse: 'منزل', toolShop: 'متجر', toolRoad: 'طريق', toolPark: 'حديقة', toolPower: 'محطة', toolBulldoze: 'هدم', nextMonthBtn: '⏩ الشهر التالي', pauseBtn: 'إيقاف', resumeBtn: 'متابعة', restartBtn: 'بلدة جديدة', goalTitle: 'بلدة مزدهرة!', goalSummary: 'بلغت {pop} نسمة في الشهر {month}! واصل البناء بحرية!', continueBtn: 'متابعة البناء', shareBtn: 'مشاركة', exitFs: 'إنهاء ملء الشاشة', keyHint: '1–6 أدوات · مسافة الشهر · F ملء الشاشة', noFundsToast: 'الميزانية غير كافية!', helpTitle: 'طريقة اللعب والتاريخ', historyTitle: '📜 بطاقة تاريخ الألعاب', ruleHistory: 'في عام 1989 أطلقت ألعاب محاكاة المدن الشبكية أسلوب البناء الحر بموازنة الطاقة والطرق والحدائق والضرائب.', helpRules: 'اربط المنازل والمتاجر بالطرق ووفّر الطاقة والحدائق لتصل إلى 300 ساكن.', shareText: 'بلغت بلدتي المصغرة {pop} ساكن في الشهر {month} ({happy}% سعادة)!', copiedToast: 'تم النسخ!' },
+    hi: { title: 'टाइनी टाउन', eraBadge: '1989 सिटी सिम', popLabel: 'आबादी', fundsLabel: 'कोष', powerLabel: 'बिजली', happyLabel: 'खुशी', monthLabel: 'माह', toolHouse: 'घर', toolShop: 'दुकान', toolRoad: 'सड़क', toolPark: 'पार्क', toolPower: 'पावर', toolBulldoze: 'हटाएं', nextMonthBtn: '⏩ अगला माह', pauseBtn: 'रोकें', resumeBtn: 'जारी', restartBtn: 'नया नगर', goalTitle: 'समृद्ध नगर तैयार!', goalSummary: 'माह {month} में {pop} नागरिक! सैंडबॉक्स में निर्माण जारी रखें!', continueBtn: 'जारी रखें', shareBtn: 'शेयर', exitFs: 'फुलस्क्रीन बंद', keyHint: '1–6 टूल · स्पेस माह · F फुलस्क्रीन', noFundsToast: 'पर्याप्त धन नहीं!', helpTitle: 'कैसे खेलें और इतिहास', historyTitle: '📜 गेमिंग इतिहास कार्ड', ruleHistory: '1989 में ग्रिड-आधारित सिटी सिमुलेशन ने बिना दुश्मनों के बिजली, सड़क, पार्क और कर संतुलन का ओपन-एंडेड सैंडबॉक्स खेल शुरू किया।', helpRules: 'घरों और दुकानों को सड़कों से जोड़ें, बिजली बनाए रखें और 300 आबादी तक पहुँचें।', shareText: 'मेरा टाइनी टाउन माह {month} में {pop} नागरिकों ({happy}% खुशी) तक पहुँचा!', copiedToast: 'कॉपी हो गया!' },
+    bn: { title: 'টাইনি টাউন', eraBadge: '1989 সিটি সিম', popLabel: 'জনসংখ্যা', fundsLabel: 'তহবিল', powerLabel: 'বিদ্যুৎ', happyLabel: 'খুশি', monthLabel: 'মাস', toolHouse: 'বাড়ি', toolShop: 'দোকান', toolRoad: 'রাস্তা', toolPark: 'পার্ক', toolPower: 'বিদ্যুৎ', toolBulldoze: 'ভাঙুন', nextMonthBtn: '⏩ পরের মাস', pauseBtn: 'বিরতি', resumeBtn: 'চালিয়ে যান', restartBtn: 'নতুন শহর', goalTitle: 'সমৃদ্ধ শহর তৈরি!', goalSummary: 'মাস {month}-এ {pop} নাগরিক! স্যান্ডবক্সে নির্মাণ চালিয়ে যান!', continueBtn: 'চালিয়ে যান', shareBtn: 'শেয়ার', exitFs: 'ফুলস্ক্রিন বন্ধ', keyHint: '1–6 টুল · স্পেস মাস · F ফুলস্ক্রিন', noFundsToast: 'পর্যাপ্ত তহবিল নেই!', helpTitle: 'নিয়ম ও ইতিহাস', historyTitle: '📜 গেমিং ইতিহাস কার্ড', ruleHistory: '১৯৮৯ সালে গ্রিড সিটি সিমুলেশন শত্রুবিহীন স্যান্ডবক্স খেলা শুরু করে, যেখানে বিদ্যুৎ, রাস্তা, পার্ক ও করের ভারসাম্যে শহর গড়ে ওঠে।', helpRules: 'রাস্তার পাশে বাড়ি-দোকান ও পার্ক তৈরি করে ৩০০ জনসংখ্যায় পৌঁছান।', shareText: 'আমার টাইনি টাউন মাস {month}-এ {pop} নাগরিক ({happy}% খুশি)!', copiedToast: 'কপি হয়েছে!' },
+    id: { title: 'Kota Mini Piksel', eraBadge: '1989 Sim Kota', popLabel: 'Warga', fundsLabel: 'Dana', powerLabel: 'Listrik', happyLabel: 'Senang', monthLabel: 'Bulan', toolHouse: 'Rumah', toolShop: 'Toko', toolRoad: 'Jalan', toolPark: 'Taman', toolPower: 'PLTU', toolBulldoze: 'Hapus', nextMonthBtn: '⏩ Bulan Berikut', pauseBtn: 'Jeda', resumeBtn: 'Lanjut', restartBtn: 'Kota Baru', goalTitle: 'Kota Ramai Tercapai!', goalSummary: 'Mencapai {pop} warga di Bulan {month}! Lanjutkan membangun!', continueBtn: 'Lanjut Bangun', shareBtn: 'Bagikan', exitFs: 'Keluar layar penuh', keyHint: '1–6 Alat · Spasi Bulan · F Layar penuh', noFundsToast: 'Dana tidak cukup!', helpTitle: 'Cara Main & Sejarah', historyTitle: '📜 Kartu Sejarah Gim', ruleHistory: 'Pada 1989 simulasi kota berbasis kisi melahirkan gim sandbox damai yang menyeimbangkan listrik, jalan, taman, dan pajak.', helpRules: 'Hubungkan rumah & toko ke jalan, jaga listrik, dan capai 300 warga!', shareText: 'Kota Mini Piksel saya mencapai {pop} warga di Bulan {month} ({happy}% senang)!', copiedToast: 'Disalin!' },
+    vi: { title: 'Thị Trấn Tí Hon', eraBadge: '1989 Xây dựng', popLabel: 'Dân số', fundsLabel: 'Ngân quỹ', powerLabel: 'Điện', happyLabel: 'Vui vẻ', monthLabel: 'Tháng', toolHouse: 'Nhà', toolShop: 'Cửa hàng', toolRoad: 'Đường', toolPark: 'Công viên', toolPower: 'Nhà máy', toolBulldoze: 'Phá bỏ', nextMonthBtn: '⏩ Tháng sau', pauseBtn: 'Tạm dừng', resumeBtn: 'Tiếp tục', restartBtn: 'Làm mới', goalTitle: 'Thị trấn phồn vinh!', goalSummary: 'Đạt {pop} cư dân vào Tháng {month}! Hãy tiếp tục mở rộng!', continueBtn: 'Xây tiếp', shareBtn: 'Chia sẻ', exitFs: 'Thoát toàn màn hình', keyHint: '1–6 Công cụ · Space Tháng · F Toàn màn hình', noFundsToast: 'Không đủ ngân quỹ!', helpTitle: 'Cách chơi & Lịch sử', historyTitle: '📜 Thẻ lịch sử trò chơi', ruleHistory: 'Năm 1989, dòng game mô phỏng xây thành phố theo ô vuông mở ra thể loại sandbox hòa bình cân bằng điện, đường, công viên và thuế.', helpRules: 'Nối nhà và cửa hàng với đường, đảm bảo nguồn điện và đạt 300 cư dân.', shareText: 'Thị Trấn Tí Hon của tôi đạt {pop} cư dân vào Tháng {month} ({happy}% vui vẻ)!', copiedToast: 'Đã sao chép!' },
+    th: { title: 'เมืองพิกเซลจิ๋ว', eraBadge: '1989 สร้างเมือง', popLabel: 'ประชากร', fundsLabel: 'งบ', powerLabel: 'ไฟฟ้า', happyLabel: 'ความสุข', monthLabel: 'เดือน', toolHouse: 'บ้าน', toolShop: 'ร้านค้า', toolRoad: 'ถนน', toolPark: 'สวน', toolPower: 'โรงไฟ', toolBulldoze: 'รื้อ', nextMonthBtn: '⏩ เดือนถัดไป', pauseBtn: 'หยุด', resumeBtn: 'เล่นต่อ', restartBtn: 'สร้างเมืองใหม่', goalTitle: 'เมืองรุ่งเรืองแล้ว!', goalSummary: 'มีประชากร {pop} คนในเดือน {month}! สร้างต่อได้ตามใจชอบ!', continueBtn: 'สร้างต่อ', shareBtn: 'แชร์', exitFs: 'ออกเต็มจอ', keyHint: '1–6 เครื่องมือ · Space เดือนถัดไป · F เต็มจอ', noFundsToast: 'งบไม่พอ! รอหรือกดเดือนถัดไปเพื่อเก็บภาษี', helpTitle: 'วิธีเล่นและประวัติ', historyTitle: '📜 การ์ดประวัติศาสตร์เกม', ruleHistory: 'ปี 1989 เกมจำลองสร้างเมืองแบบตารางบุกเบิกแนวแซนด์บ็อกซ์ไร้ศัตรู ที่เน้นสมดุลไฟฟ้า ถนน สวนสาธารณะ และภาษี', helpRules: 'สร้างบ้านและร้านค้าติดถนน ดูแลไฟฟ้าและสวนสาธารณะเพื่อไปให้ถึง 300 คน', shareText: 'เมืองพิกเซลจิ๋วของฉันมีประชากร {pop} คนในเดือน {month} (ความสุข {happy}%)!', copiedToast: 'คัดลอกแล้ว!' },
+  };
+  if (typeof messages === 'object') {
+    Object.keys(gameMessages).forEach(function (lang) {
+      if (messages[lang]) Object.assign(messages[lang], gameMessages[lang]);
+    });
+    if (typeof window !== 'undefined') {
+      window.messages = messages;
+      if (typeof detectLanguage === 'function') window.detectLanguage = detectLanguage;
+    }
+  }
+})();
+</script>
+<script>
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.TownEngine = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const COLS = 12;
+  const ROWS = 9;
+  const GOAL_POP = 300;
+  const TICK_SEC = 2.5;
+
+  const TOOLS = {
+    house: { id: 'house', cost: 30, power: -1 },
+    shop: { id: 'shop', cost: 45, power: -1 },
+    power: { id: 'power', cost: 80, power: 12 },
+    road: { id: 'road', cost: 10, power: 0 },
+    park: { id: 'park', cost: 25, power: 0 },
+    bulldoze: { id: 'bulldoze', cost: 5, power: 0 },
+  };
+
+  function makeInitialGrid() {
+    const grid = [];
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        // Scenic river bend along right edge
+        const isWater = (c === 10 && r >= 2 && r <= 6) || (c === 11 && r >= 3 && r <= 7);
+        grid.push({ type: isWater ? 'water' : 'grass', level: 1 });
+      }
+    }
+    // Starter road strip so new players see immediate structure
+    for (let c = 2; c <= 7; c++) grid[4 * COLS + c] = { type: 'road', level: 1 };
+    grid[3 * COLS + 2] = { type: 'power', level: 1 };
+    grid[3 * COLS + 4] = { type: 'house', level: 1 };
+    return grid;
+  }
+
+  function createGame() {
+    const state = {
+      phase: 'playing', // 'playing' | 'paused'
+      month: 1,
+      funds: 360,
+      pop: 15,
+      happiness: 75,
+      powerSupply: 12,
+      powerDemand: 1,
+      income: 0,
+      goalReached: false,
+      goalShown: false,
+      tool: 'house',
+      tickAcc: 0,
+      grid: makeInitialGrid(),
+      events: [],
+    };
+    recalcStats(state);
+    return state;
+  }
+
+  function pushEvent(state, type, data) {
+    state.events.push({ type: type, data: data || {} });
+  }
+
+  function neighbors(c, r) {
+    const out = [];
+    if (c > 0) out.push([c - 1, r]);
+    if (c < COLS - 1) out.push([c + 1, r]);
+    if (r > 0) out.push([c, r - 1]);
+    if (r < ROWS - 1) out.push([c, r + 1]);
+    return out;
+  }
+
+  function hasAdjacent(grid, c, r, type) {
+    return neighbors(c, r).some(function (pt) {
+      return grid[pt[1] * COLS + pt[0]].type === type;
+    });
+  }
+
+  function recalcStats(state) {
+    let supply = 0;
+    let demand = 0;
+    let parks = 0;
+    let houses = 0;
+    let shops = 0;
+
+    for (let i = 0; i < state.grid.length; i++) {
+      const t = state.grid[i].type;
+      if (t === 'power') supply += 12;
+      else if (t === 'house') { demand += 1; houses += 1; }
+      else if (t === 'shop') { demand += 1; shops += 1; }
+      else if (t === 'park') parks += 1;
+    }
+
+    const powered = supply >= demand;
+    let pop = 0;
+    let tax = 0;
+
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = state.grid[r * COLS + c];
+        if (cell.type === 'house') {
+          const road = hasAdjacent(state.grid, c, r, 'road');
+          const park = hasAdjacent(state.grid, c, r, 'park');
+          cell.level = (powered && road && park) ? 2 : 1;
+          const pVal = powered ? (road ? (park ? 28 : 18) : 8) : 4;
+          pop += pVal;
+          tax += Math.round(pVal * 0.45);
+        } else if (cell.type === 'shop') {
+          const road = hasAdjacent(state.grid, c, r, 'road');
+          const nearHouse = hasAdjacent(state.grid, c, r, 'house');
+          cell.level = (powered && road && nearHouse) ? 2 : 1;
+          tax += powered ? (road ? (nearHouse ? 22 : 14) : 6) : 2;
+        }
+      }
+    }
+
+    const happy = Math.max(20, Math.min(100,
+      62 + parks * 8 + (powered ? 10 : -24) + (shops >= Math.ceil(houses / 3) ? 8 : -6)
+    ));
+
+    state.powerSupply = supply;
+    state.powerDemand = demand;
+    state.pop = pop;
+    state.happiness = happy;
+    state.income = Math.max(5, Math.round(tax * (0.6 + happy / 160)));
+  }
+
+  function applyTool(state, c, r, toolId) {
+    state.events = [];
+    if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return false;
+    const tId = toolId || state.tool;
+    const spec = TOOLS[tId];
+    if (!spec) return false;
+
+    const idx = r * COLS + c;
+    const cell = state.grid[idx];
+    if (cell.type === 'water') {
+      pushEvent(state, 'deny', { reason: 'water' });
+      return false;
+    }
+
+    if (tId === 'bulldoze') {
+      if (cell.type === 'grass') return false;
+      if (state.funds < spec.cost) { pushEvent(state, 'deny', { reason: 'funds' }); return false; }
+      state.funds -= spec.cost;
+      state.grid[idx] = { type: 'grass', level: 1 };
+      recalcStats(state);
+      pushEvent(state, 'bulldoze', { c: c, r: r });
+      return true;
+    }
+
+    if (cell.type !== 'grass') {
+      pushEvent(state, 'deny', { reason: 'occupied' });
+      return false;
+    }
+
+    if (state.funds < spec.cost) {
+      pushEvent(state, 'deny', { reason: 'funds' });
+      return false;
+    }
+
+    state.funds -= spec.cost;
+    state.grid[idx] = { type: tId, level: 1 };
+    recalcStats(state);
+    pushEvent(state, 'build', { type: tId, c: c, r: r });
+    checkGoal(state);
+    return true;
+  }
+
+  function checkGoal(state) {
+    if (!state.goalReached && state.pop >= GOAL_POP) {
+      state.goalReached = true;
+      state.goalShown = true;
+      pushEvent(state, 'goal', { pop: state.pop, month: state.month });
+    }
+  }
+
+  function advanceMonth(state) {
+    recalcStats(state);
+    state.month += 1;
+    state.funds += state.income;
+    pushEvent(state, 'tick', { month: state.month, income: state.income });
+    checkGoal(state);
+  }
+
+  function step(state, dt) {
+    state.events = [];
+    if (state.phase !== 'playing') return;
+    const delta = Math.min(0.05, Math.max(0, dt || 0));
+    state.tickAcc += delta;
+    if (state.tickAcc >= TICK_SEC) {
+      state.tickAcc -= TICK_SEC;
+      advanceMonth(state);
+    }
+  }
+
+  return {
+    COLS: COLS,
+    ROWS: ROWS,
+    GOAL_POP: GOAL_POP,
+    TOOLS: TOOLS,
+    createGame: createGame,
+    applyTool: applyTool,
+    advanceMonth: advanceMonth,
+    recalcStats: recalcStats,
+    step: step,
+  };
+});
+</script>
+<script>
+(function (root) {
+  'use strict';
+
+  let ctx = null;
+  let muted = false;
+  let unlocked = false;
+
+  function ensureContext() {
+    if (muted || !unlocked) return null;
+    if (!ctx) {
+      const AC = root.AudioContext || root.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+    }
+    if (ctx.state === 'suspended') ctx.resume().catch(function () {});
+    return ctx;
+  }
+
+  function unlock() { unlocked = true; ensureContext(); }
+  function setMuted(val) {
+    muted = !!val;
+    if (muted && ctx && ctx.state === 'running') ctx.suspend().catch(function () {});
+    else if (!muted && unlocked && ctx && ctx.state === 'suspended') ctx.resume().catch(function () {});
+  }
+  function isMuted() { return muted; }
+  function suspend() { if (ctx && ctx.state === 'running') ctx.suspend().catch(function () {}); }
+  function resume() { if (!muted && unlocked && ctx && ctx.state === 'suspended') ctx.resume().catch(function () {}); }
+  function release() { if (ctx) { ctx.close().catch(function () {}); ctx = null; } }
+
+  function tone(type, f1, f2, dur, vol, delay) {
+    const c = ensureContext();
+    if (!c) return;
+    const t0 = c.currentTime + (delay || 0);
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(f1, t0);
+    if (f2 !== f1) osc.frequency.exponentialRampToValueAtTime(Math.max(40, f2), t0 + dur);
+    g.gain.setValueAtTime(vol, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    osc.connect(g);
+    g.connect(c.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.01);
+  }
+
+  function playBuild() { tone('triangle', 480, 720, 0.06, 0.13, 0); }
+  function playBulldoze() { tone('sawtooth', 190, 90, 0.1, 0.12, 0); }
+  function playDeny() { tone('square', 180, 140, 0.08, 0.09, 0); }
+  function playTick() {
+    tone('triangle', 660, 660, 0.05, 0.06, 0);
+    tone('triangle', 880, 880, 0.07, 0.06, 0.05);
+  }
+  function playGoal() {
+    [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { tone('square', f, f, 0.16, 0.11, i * 0.09); });
+  }
+
+  root.TownAudio = {
+    unlock: unlock, setMuted: setMuted, isMuted: isMuted,
+    suspend: suspend, resume: resume, release: release,
+    playBuild: playBuild, playBulldoze: playBulldoze, playDeny: playDeny,
+    playTick: playTick, playGoal: playGoal,
+  };
+})(typeof self !== 'undefined' ? self : this);
+</script>
+<script>
+(function () {
+  'use strict';
+
+  const Engine = window.TownEngine;
+  const AudioFX = window.TownAudio;
+
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const playCol = document.getElementById('playCol');
+  const hudPop = document.getElementById('hudPop');
+  const hudFunds = document.getElementById('hudFunds');
+  const hudPower = document.getElementById('hudPower');
+  const hudHappy = document.getElementById('hudHappy');
+  const hudMonth = document.getElementById('hudMonth');
+  const toolBar = document.getElementById('toolBar');
+  const nextMonthBtn = document.getElementById('nextMonthBtn');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const restartBtn = document.getElementById('restartBtn');
+  const resultOverlay = document.getElementById('resultOverlay');
+  const resTitle = document.getElementById('resTitle');
+  const resSub = document.getElementById('resSub');
+  const continueBtn = document.getElementById('continueBtn');
+  const shareResBtn = document.getElementById('shareResBtn');
+  const themeBtn = document.getElementById('themeBtn');
+  const muteBtn = document.getElementById('muteBtn');
+  const fullscreenBtn = document.getElementById('fullscreenBtn');
+  const fsExitBtn = document.getElementById('fsExitBtn');
+  const shareBtn = document.getElementById('shareBtn');
+  const langSelect = document.getElementById('lang');
+  const helpBtn = document.getElementById('helpBtn');
+  const helpDialog = document.getElementById('helpDialog');
+  const closeHelp = document.getElementById('closeHelp');
+  const toastEl = document.getElementById('toast');
+
+  let lang = '';
+  let lcdTheme = false;
+  let state = Engine.createGame();
+  let hoverCell = null;
+  let lastTs = 0;
+  let toastTimer = null;
+
+  function t(key) {
+    const dict = (window.messages && window.messages[lang]) || (window.messages && window.messages.en) || {};
+    return dict[key] || (window.messages && window.messages.en && window.messages.en[key]) || key;
+  }
+
+  function showToast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    try {
+      if (toastEl.matches(':popover-open')) toastEl.hidePopover();
+      toastEl.showPopover();
+    } catch (_) { toastEl.style.display = 'block'; }
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      try { toastEl.hidePopover(); } catch (_) { toastEl.style.display = 'none'; }
+    }, 2200);
+  }
+
+  function populateLangs() {
+    if (!langSelect || !window.messages) return;
+    langSelect.innerHTML = '';
+    Object.keys(window.messages).forEach(function (code) {
+      const opt = document.createElement('option');
+      opt.value = code;
+      opt.textContent = window.messages[code].name || code;
+      langSelect.appendChild(opt);
+    });
+    const params = new URLSearchParams(window.location.search);
+    const qLang = params.get('lang');
+    const detected = (typeof window.detectLanguage === 'function')
+      ? window.detectLanguage(navigator.languages, navigator.language)
+      : 'zh-TW';
+    lang = (qLang && window.messages[qLang]) ? qLang : (window.messages[detected] ? detected : 'en');
+    langSelect.value = lang;
+  }
+
+  function applyTexts() {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    document.title = t('title');
+    document.querySelectorAll('[data-text]').forEach(function (el) {
+      const k = el.getAttribute('data-text');
+      if (k) el.textContent = t(k);
+    });
+    updateHud();
+  }
+
+  function updateHud() {
+    hudPop.textContent = state.pop + '/' + Engine.GOAL_POP;
+    hudFunds.textContent = '$' + state.funds;
+    hudPower.textContent = state.powerDemand + '/' + state.powerSupply;
+    hudHappy.textContent = state.happiness + '%';
+    hudMonth.textContent = 'M' + state.month;
+    pauseBtn.textContent = state.phase === 'paused' ? t('resumeBtn') : t('pauseBtn');
+    if (state.goalShown) {
+      resultOverlay.hidden = false;
+      resTitle.textContent = t('goalTitle');
+      resSub.textContent = t('goalSummary').replace('{pop}', String(state.pop)).replace('{month}', String(state.month));
+    } else {
+      resultOverlay.hidden = true;
+    }
+  }
+
+  function selectTool(toolId) {
+    state.tool = toolId;
+    toolBar.querySelectorAll('.tool-btn').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.tool === toolId);
+    });
+  }
+
+  function cellAtPointer(e) {
+    const rect = canvas.getBoundingClientRect();
+    const scale = Math.min(rect.width / canvas.width, rect.height / canvas.height);
+    const offX = (rect.width - canvas.width * scale) / 2;
+    const offY = (rect.height - canvas.height * scale) / 2;
+    const x = (e.clientX - rect.left - offX) / scale;
+    const y = (e.clientY - rect.top - offY) / scale;
+    if (x < 0 || x >= canvas.width || y < 0 || y >= canvas.height) return null;
+    const c = Math.floor(x / (canvas.width / Engine.COLS));
+    const r = Math.floor(y / (canvas.height / Engine.ROWS));
+    if (c < 0 || c >= Engine.COLS || r < 0 || r >= Engine.ROWS) return null;
+    return { c: c, r: r };
+  }
+
+  function drawScene() {
+    const W = canvas.width;
+    const H = canvas.height;
+    const tw = W / Engine.COLS;
+    const th = H / Engine.ROWS;
+
+    const pal = lcdTheme ? {
+      grass: '#9bac72', grassAlt: '#91a269', water: '#586b35', road: '#3a4a24', roadDash: '#c7d69e',
+      house: '#2a3a18', houseRoof: '#16220c', shop: '#435726', shopAwning: '#dce8b8',
+      power: '#18260c', park: '#6c7f43', grid: 'rgba(22,34,12,0.18)', hover: '#16220c',
+    } : {
+      grass: '#2d6a4f', grassAlt: '#275d45', water: '#0284c7', road: '#334155', roadDash: '#facc15',
+      house: '#fef3c7', houseRoof: '#dc2626', shop: '#dbeafe', shopAwning: '#2563eb',
+      power: '#eab308', park: '#4ade80', grid: 'rgba(255,255,255,0.08)', hover: '#facc15',
+    };
+
+    for (let r = 0; r < Engine.ROWS; r++) {
+      for (let c = 0; c < Engine.COLS; c++) {
+        const cell = state.grid[r * Engine.COLS + c];
+        const x = c * tw;
+        const y = r * th;
+
+        // Base tile
+        ctx.fillStyle = cell.type === 'water' ? pal.water : ((r + c) % 2 === 0 ? pal.grass : pal.grassAlt);
+        ctx.fillRect(x, y, tw, th);
+
+        if (cell.type === 'road') {
+          ctx.fillStyle = pal.road;
+          ctx.fillRect(x + 2, y + 2, tw - 4, th - 4);
+          ctx.fillStyle = pal.roadDash;
+          ctx.fillRect(x + tw / 2 - 5, y + th / 2 - 2, 10, 4);
+        } else if (cell.type === 'house') {
+          ctx.fillStyle = pal.house;
+          ctx.fillRect(x + 9, y + 18, tw - 18, th - 23);
+          ctx.fillStyle = pal.houseRoof;
+          ctx.beginPath();
+          ctx.moveTo(x + 6, y + 20); ctx.lineTo(x + tw / 2, y + 6); ctx.lineTo(x + tw - 6, y + 20);
+          ctx.closePath(); ctx.fill();
+          if (cell.level >= 2) {
+            // Lv2 upgraded golden star badge
+            ctx.fillStyle = pal.power;
+            ctx.fillRect(x + tw / 2 - 3, y + 25, 6, 6);
+          }
+        } else if (cell.type === 'shop') {
+          ctx.fillStyle = pal.shop;
+          ctx.fillRect(x + 7, y + 14, tw - 14, th - 19);
+          ctx.fillStyle = pal.shopAwning;
+          ctx.fillRect(x + 5, y + 10, tw - 10, 9);
+          ctx.fillStyle = pal.road;
+          ctx.fillRect(x + 14, y + 25, tw - 28, 10);
+        } else if (cell.type === 'power') {
+          ctx.fillStyle = pal.road;
+          ctx.fillRect(x + 6, y + 12, tw - 12, th - 17);
+          ctx.fillStyle = pal.power;
+          ctx.beginPath();
+          ctx.moveTo(x + tw / 2 + 2, y + 15); ctx.lineTo(x + tw / 2 - 7, y + 28);
+          ctx.lineTo(x + tw / 2, y + 28); ctx.lineTo(x + tw / 2 - 3, y + 40);
+          ctx.lineTo(x + tw / 2 + 8, y + 25); ctx.lineTo(x + tw / 2 + 1, y + 25);
+          ctx.closePath(); ctx.fill();
+        } else if (cell.type === 'park') {
+          ctx.fillStyle = pal.park;
+          ctx.beginPath(); ctx.arc(x + tw / 2, y + th / 2 - 2, 13, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = pal.road;
+          ctx.fillRect(x + tw / 2 - 2, y + th / 2 + 8, 4, 8);
+        }
+
+        ctx.strokeStyle = pal.grid;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x, y, tw, th);
+      }
+    }
+
+    if (hoverCell) {
+      ctx.strokeStyle = pal.hover;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(hoverCell.c * tw + 2, hoverCell.r * th + 2, tw - 4, th - 4);
+    }
+  }
+
+  function handleEvents() {
+    for (let i = 0; i < state.events.length; i++) {
+      const ev = state.events[i];
+      if (ev.type === 'build') AudioFX.playBuild();
+      else if (ev.type === 'bulldoze') AudioFX.playBulldoze();
+      else if (ev.type === 'deny') {
+        AudioFX.playDeny();
+        if (ev.data.reason === 'funds') showToast(t('noFundsToast'));
+      } else if (ev.type === 'tick') AudioFX.playTick();
+      else if (ev.type === 'goal') AudioFX.playGoal();
+    }
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenEnabled) return;
+    if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
+    else playCol.requestFullscreen().catch(function () {});
+  }
+
+  function doShare() {
+    const txt = t('shareText').replace('{pop}', String(state.pop)).replace('{month}', String(state.month)).replace('{happy}', String(state.happiness));
+    if (navigator.share) { navigator.share({ title: t('title'), text: txt }).catch(function () {}); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { showToast(t('copiedToast')); }).catch(function () { fallbackCopy(txt); });
+    } else fallbackCopy(txt);
+  }
+
+  function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); showToast(t('copiedToast')); } catch (_) {}
+    document.body.removeChild(ta);
+  }
+
+  function handleKeyDown(e) {
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (helpDialog && helpDialog.open) return;
+    const k = e.key.toLowerCase();
+    if (k === 'f') { e.preventDefault(); toggleFullscreen(); return; }
+    if (k === 'm') { e.preventDefault(); AudioFX.unlock(); AudioFX.setMuted(!AudioFX.isMuted()); muteBtn.textContent = AudioFX.isMuted() ? '🔇' : '🔊'; return; }
+    if (k === 'p') { e.preventDefault(); state.phase = state.phase === 'playing' ? 'paused' : 'playing'; updateHud(); return; }
+    if (k === 'r') { e.preventDefault(); state = Engine.createGame(); updateHud(); return; }
+    if (k === ' ') { e.preventDefault(); AudioFX.unlock(); state.events = []; Engine.advanceMonth(state); handleEvents(); updateHud(); return; }
+    const map = { '1': 'house', '2': 'shop', '3': 'road', '4': 'park', '5': 'power', '6': 'bulldoze' };
+    if (map[k]) selectTool(map[k]);
+  }
+
+  function loop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = (ts - lastTs) / 1000;
+    lastTs = ts;
+    if (!document.hidden && (!helpDialog || !helpDialog.open)) {
+      Engine.step(state, dt);
+      if (state.events.length > 0) {
+        handleEvents();
+        updateHud();
+      }
+    }
+    drawScene();
+    requestAnimationFrame(loop);
+  }
+
+  populateLangs();
+  applyTexts();
+  if (!document.fullscreenEnabled && fullscreenBtn) fullscreenBtn.hidden = true;
+
+  canvas.addEventListener('pointermove', function (e) { hoverCell = cellAtPointer(e); });
+  canvas.addEventListener('pointerleave', function () { hoverCell = null; });
+  canvas.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    AudioFX.unlock();
+    const cell = cellAtPointer(e);
+    if (!cell) return;
+    Engine.applyTool(state, cell.c, cell.r);
+    handleEvents();
+    updateHud();
+  });
+
+  toolBar.addEventListener('click', function (e) {
+    const btn = e.target.closest('.tool-btn');
+    if (!btn) return;
+    AudioFX.unlock();
+    selectTool(btn.dataset.tool);
+  });
+
+  nextMonthBtn.addEventListener('click', function () {
+    AudioFX.unlock();
+    state.events = [];
+    Engine.advanceMonth(state);
+    handleEvents();
+    updateHud();
+  });
+  pauseBtn.addEventListener('click', function () { state.phase = state.phase === 'playing' ? 'paused' : 'playing'; updateHud(); });
+  restartBtn.addEventListener('click', function () { AudioFX.unlock(); state = Engine.createGame(); selectTool('house'); updateHud(); });
+  continueBtn.addEventListener('click', function () { state.goalShown = false; updateHud(); });
+
+  langSelect.addEventListener('change', function () { lang = langSelect.value; applyTexts(); });
+  themeBtn.addEventListener('click', function () { lcdTheme = !lcdTheme; document.body.classList.toggle('theme-lcd', lcdTheme); });
+  muteBtn.addEventListener('click', function () { AudioFX.unlock(); AudioFX.setMuted(!AudioFX.isMuted()); muteBtn.textContent = AudioFX.isMuted() ? '🔇' : '🔊'; });
+  if (fullscreenBtn) fullscreenBtn.addEventListener('click', toggleFullscreen);
+  if (fsExitBtn) fsExitBtn.addEventListener('click', toggleFullscreen);
+  document.addEventListener('fullscreenchange', function () { if (fsExitBtn) fsExitBtn.hidden = !document.fullscreenElement; });
+  if (shareBtn) shareBtn.addEventListener('click', doShare);
+  if (shareResBtn) shareResBtn.addEventListener('click', doShare);
+
+  helpBtn.addEventListener('click', function () { AudioFX.suspend(); if (helpDialog && typeof helpDialog.showModal === 'function') helpDialog.showModal(); });
+  closeHelp.addEventListener('click', function () { if (helpDialog) helpDialog.close(); });
+  if (helpDialog) helpDialog.addEventListener('close', function () { AudioFX.resume(); });
+
+  document.addEventListener('keydown', handleKeyDown);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) AudioFX.suspend(); else AudioFX.resume(); });
+  window.addEventListener('pagehide', function () { AudioFX.release(); });
+
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
